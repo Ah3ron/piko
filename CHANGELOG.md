@@ -1,3 +1,9 @@
+## [3.13.0](https://github.com/Ah3ron/piko/compare/v3.12.0...v3.13.0) (2026-12-15)
+
+### ✨ New Features
+
+* **newx:** add region filter and upstream sync workflow ([da6b0d5](https://github.com/Ah3ron/piko/commit/da6b0d5e81dc62f231e6938e913f2b905da0cf08))
+
 ## [3.12.0](https://github.com/crimera/piko/compare/v3.11.1...v3.12.0) (2026-12-06)
 
 ### 🐛 Bug Fixes
