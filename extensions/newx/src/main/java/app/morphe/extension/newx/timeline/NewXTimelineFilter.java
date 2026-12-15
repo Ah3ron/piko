@@ -956,6 +956,7 @@ private static Object filterTimelineItems(
             }
         }
         if (modelAccess.isPost(item)) {
+            if (RegionFilter.shouldHidePost(item, modelAccess)) return FilterResult.remove();
             if (!authorshipAlreadyRecorded
                     && verifiedTypesToHide != null && !verifiedTypesToHide.isEmpty()
                     && (filterTimeline || filterThread)) {
