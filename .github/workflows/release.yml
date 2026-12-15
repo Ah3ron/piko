@@ -39,7 +39,7 @@ jobs:
 
       - name: Import GPG key
         # Fork has no upstream signing secrets; releases are published unsigned.
-        if: ${{ secrets.GPG_PRIVATE_KEY != '' }}
+        if: ${{ vars.GPG_FINGERPRINT != '' }}
         uses: crazy-max/ghaction-import-gpg@v7
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
