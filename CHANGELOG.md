@@ -1,3 +1,9 @@
+## [3.15.0](https://github.com/Ah3ron/piko/compare/v3.14.1...v3.15.0) (2026-12-16)
+
+### ✨ New Features
+
+* **newx:** show two-letter region code before the author name ([5f5c1cf](https://github.com/Ah3ron/piko/commit/5f5c1cf470514e9c6989d20cad748117594887c5))
+
 ## [3.14.1](https://github.com/Ah3ron/piko/compare/v3.14.0...v3.14.1) (2026-12-16)
 
 ### 🐛 Bug Fixes
