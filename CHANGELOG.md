@@ -1,3 +1,9 @@
+## [3.14.1](https://github.com/Ah3ron/piko/compare/v3.14.0...v3.14.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **newx:** keep authors unknown when the location API fails ([b1376a1](https://github.com/Ah3ron/piko/commit/b1376a1897ab91404c1502ab86f0a18f96a1ee40))
+
 ## [3.14.0](https://github.com/Ah3ron/piko/compare/v3.13.0...v3.14.0) (2026-12-16)
 
 ### ✨ New Features

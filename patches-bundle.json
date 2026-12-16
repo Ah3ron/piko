@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-16T08:52:05",
-  "description": "## [3.14.0](https://github.com/Ah3ron/piko/compare/v3.13.0...v3.14.0) (2026-12-16)\n\n### ✨ New Features\n\n* **newx:** show country badge next to post author names ([38c59a9](https://github.com/Ah3ron/piko/commit/38c59a9e81a1191a95709d9384dc722d967e5d0f))",
-  "download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.0/patches-3.14.0.mpp",
-  "signature_download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.0/patches-3.14.0.mpp.asc",
-  "version": "3.14.0"
+  "created_at": "2026-12-16T21:49:13",
+  "description": "## [3.14.1](https://github.com/Ah3ron/piko/compare/v3.14.0...v3.14.1) (2026-12-16)\n\n### 🐛 Bug Fixes\n\n* **newx:** keep authors unknown when the location API fails ([b1376a1](https://github.com/Ah3ron/piko/commit/b1376a1897ab91404c1502ab86f0a18f96a1ee40))",
+  "download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.1/patches-3.14.1.mpp",
+  "signature_download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.1/patches-3.14.1.mpp.asc",
+  "version": "3.14.1"
 }
