@@ -47,6 +47,7 @@ public final class RegionFilter {
     private static final int BATCH_SIZE = 100;
     private static final int TIMEOUT_MS = 5000;
     private static final long CONFIG_TTL_MS = 1500;
+    private static final long FAILURE_BACKOFF_MS = 60_000;
     private static final int MAX_RAW_BADGE_LENGTH = 24;
 
     private static final Object CACHE_LOCK = new Object();
@@ -66,6 +67,7 @@ public final class RegionFilter {
     private static volatile boolean badgeEnabled;
     private static volatile List<String> blockedPatterns = Collections.emptyList();
     private static volatile long configLoadedAt;
+    private static volatile long lastFailureAt;
     private static boolean cacheLoaded;
 
     static {
@@ -244,6 +246,7 @@ public final class RegionFilter {
     }
 
     private static void queueLookup(String handle) {
+        if (System.currentTimeMillis() - lastFailureAt < FAILURE_BACKOFF_MS) return;
         PENDING.add(handle);
         if (LOOKUP_RUNNING.compareAndSet(false, true)) {
             try {
@@ -302,32 +305,39 @@ public final class RegionFilter {
             }
 
             Map<String, String> locations = new ConcurrentHashMap<>();
-            if (!body.isEmpty()) {
-                try {
-                    JSONObject results = new JSONObject(body).optJSONObject("results");
-                    if (results != null) {
-                        Iterator<String> keys = results.keys();
-                        while (keys.hasNext()) {
-                            String rawKey = keys.next();
-                            String key = rawKey.toLowerCase(Locale.ROOT);
-                            JSONObject entry = results.optJSONObject(rawKey);
-                            if (entry == null) continue;
-                            String location = entry.optString("l", "").trim();
-                            locations.put(key, location);
-                        }
+            boolean success = false;
+            try {
+                JSONObject results = new JSONObject(body).optJSONObject("results");
+                if (results != null) {
+                    Iterator<String> keys = results.keys();
+                    while (keys.hasNext()) {
+                        String rawKey = keys.next();
+                        String key = rawKey.toLowerCase(Locale.ROOT);
+                        JSONObject entry = results.optJSONObject(rawKey);
+                        if (entry == null) continue;
+                        String location = entry.optString("l", "").trim();
+                        locations.put(key, location);
                     }
-                } catch (Exception ignored) {
-                    // Treat malformed responses as misses so lookups are not retried in a loop.
                 }
+                success = true;
+            } catch (Exception ignored) {
+                // Non-200 or malformed response: keep authors unknown and back off before retrying.
             }
 
-            ensureCacheLoaded();
-            for (String handle : handles) {
-                String location = locations.get(handle);
-                LOCATIONS.put(handle, location != null ? location : "");
+            if (success) {
+                lastFailureAt = 0;
+                ensureCacheLoaded();
+                for (String handle : handles) {
+                    String location = locations.get(handle);
+                    LOCATIONS.put(handle, location != null ? location : "");
+                }
+                persistCache();
+            } else {
+                lastFailureAt = System.currentTimeMillis();
+                NewXLogger.printInfo(() -> "Region filter lookup returned HTTP " + code);
             }
-            persistCache();
         } catch (Exception exception) {
+            lastFailureAt = System.currentTimeMillis();
             NewXLogger.printInfo(() -> "Region filter request failed", exception);
         } finally {
             if (connection != null) connection.disconnect();
