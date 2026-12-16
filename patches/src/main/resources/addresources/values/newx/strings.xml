@@ -591,6 +591,8 @@
     <string name="piko_newx_bookmark_folders_sort_oldest">Oldest first</string>
     <string name="piko_newx_bookmark_folders_move_up">Move up</string>
     <string name="piko_newx_bookmark_folders_move_down">Move down</string>
+    <string name="piko_newx_region_badge_enabled_title">Show region badge</string>
+    <string name="piko_newx_region_badge_enabled_summary">Append the author\'s X-reported country flag and code to their name</string>
     <string name="piko_newx_region_filter_enabled_title">Hide posts from regions</string>
     <string name="piko_newx_region_filter_enabled_summary">Hide posts when the author\'s location matches the blocked list</string>
     <string name="piko_newx_region_filter_blocked_title">Blocked countries or regions</string>

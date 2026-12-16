@@ -14,6 +14,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -38,15 +40,20 @@ import app.morphe.extension.shared.Utils;
 public final class RegionFilter {
     private static final String ENABLED_SETTING = "newx.content.region_filter.enabled";
     private static final String BLOCKED_SETTING = "newx.content.region_filter.blocked";
+    private static final String BADGE_SETTING = "newx.content.region_badge.enabled";
     private static final String CACHE_API = "https://x-posed-cache.xaitax.workers.dev/lookup?users=";
     private static final String PREFERENCES_NAME = "piko_newx_region_filter";
-    private static final String CACHE_KEY = "cache";
+    private static final String CACHE_KEY = "cache_v2";
     private static final int BATCH_SIZE = 100;
     private static final int TIMEOUT_MS = 5000;
     private static final long CONFIG_TTL_MS = 1500;
+    private static final int MAX_RAW_BADGE_LENGTH = 24;
 
     private static final Object CACHE_LOCK = new Object();
     private static final Map<String, String> LOCATIONS = new ConcurrentHashMap<>();
+    private static final Map<String, String> BADGES = new ConcurrentHashMap<>();
+    private static final Map<String, String> COUNTRY_CODES = new HashMap<>();
+    private static final Set<String> ISO_CODES = new HashSet<>();
     private static final Set<String> PENDING = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean LOOKUP_RUNNING = new AtomicBoolean();
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> {
@@ -56,9 +63,18 @@ public final class RegionFilter {
     });
 
     private static volatile boolean enabled;
+    private static volatile boolean badgeEnabled;
     private static volatile List<String> blockedPatterns = Collections.emptyList();
     private static volatile long configLoadedAt;
     private static boolean cacheLoaded;
+
+    static {
+        for (String code : Locale.getISOCountries()) {
+            String name = new Locale("", code).getDisplayCountry(Locale.ENGLISH);
+            COUNTRY_CODES.put(name.toLowerCase(Locale.ROOT), code);
+            ISO_CODES.add(code);
+        }
+    }
 
     private RegionFilter() {
     }
@@ -66,7 +82,9 @@ public final class RegionFilter {
     /** Returns true when the post author's cached location matches a blocked entry. */
     public static boolean shouldHidePost(Object post, TimelineModelAccess modelAccess) {
         refreshConfig();
-        if (!enabled || blockedPatterns.isEmpty()) return false;
+        // The timeline pass also warms the cache for the badge before the name row composes.
+        if (!enabled && !badgeEnabled) return false;
+        if (enabled && blockedPatterns.isEmpty() && !badgeEnabled) return false;
 
         String handle;
         try {
@@ -74,9 +92,7 @@ public final class RegionFilter {
         } catch (RuntimeException exception) {
             return false;
         }
-        if (handle == null) return false;
-        handle = handle.trim().toLowerCase(Locale.ROOT);
-        if (handle.startsWith("@")) handle = handle.substring(1);
+        handle = normalizeHandle(handle);
         if (handle.isEmpty()) return false;
 
         String location = cachedLocation(handle);
@@ -85,10 +101,70 @@ public final class RegionFilter {
             return false;
         }
         if (location.isEmpty()) return false;
+        String normalizedLocation = location.toLowerCase(Locale.ROOT);
         for (String pattern : blockedPatterns) {
-            if (location.contains(pattern)) return true;
+            if (normalizedLocation.contains(pattern)) return true;
         }
         return false;
+    }
+
+    /**
+     * Appends the cached X-Posed country to the display name, fetching it in the background when
+     * unknown.
+     *
+     * shortcut: Compose does not observe this cache, so a badge shows up only when the name row
+     * recomposes (scrolling or a data refresh); wire a Compose state if it must animate in place.
+     */
+    public static String decorateName(String name, String handle) {
+        refreshConfig();
+        if (!badgeEnabled || name == null || name.isEmpty()) return name;
+        String key = normalizeHandle(handle);
+        if (key.isEmpty()) return name;
+
+        String location = cachedLocation(key);
+        if (location == null) {
+            queueLookup(key);
+            return name;
+        }
+        if (location.isEmpty()) return name;
+        String badge = badgeFor(location);
+        if (badge == null || badge.isEmpty() || name.endsWith(badge)) return name;
+        return name + " " + badge;
+    }
+
+    private static String normalizeHandle(String handle) {
+        if (handle == null) return "";
+        String key = handle.trim().toLowerCase(Locale.ROOT);
+        if (key.startsWith("@")) key = key.substring(1);
+        return key;
+    }
+
+    private static String badgeFor(String location) {
+        String cached = BADGES.get(location);
+        if (cached != null) return cached.isEmpty() ? null : cached;
+
+        String trimmed = location.trim();
+        String code = COUNTRY_CODES.get(trimmed.toLowerCase(Locale.ROOT));
+        if (code == null && trimmed.length() == 2) {
+            String upper = trimmed.toUpperCase(Locale.ROOT);
+            if (ISO_CODES.contains(upper)) code = upper;
+        }
+        String badge;
+        if (code != null) {
+            badge = flagFor(code) + " " + code;
+        } else {
+            badge = trimmed.length() > MAX_RAW_BADGE_LENGTH
+                    ? trimmed.substring(0, MAX_RAW_BADGE_LENGTH)
+                    : trimmed;
+        }
+        BADGES.put(location, badge);
+        return badge;
+    }
+
+    private static String flagFor(String code) {
+        int first = 0x1F1E6 + (code.charAt(0) - 'A');
+        int second = 0x1F1E6 + (code.charAt(1) - 'A');
+        return new String(new int[]{first, second}, 0, 2);
     }
 
     private static void refreshConfig() {
@@ -98,6 +174,8 @@ public final class RegionFilter {
             if (now - configLoadedAt < CONFIG_TTL_MS) return;
             boolean nextEnabled = SettingsRegistry.isRegistered(ENABLED_SETTING)
                     && SettingsRegistry.getBooleanOrDefault(ENABLED_SETTING, false);
+            boolean nextBadgeEnabled = SettingsRegistry.isRegistered(BADGE_SETTING)
+                    && SettingsRegistry.getBooleanOrDefault(BADGE_SETTING, true);
             String raw = SettingsRegistry.isRegistered(BLOCKED_SETTING)
                     ? SettingsRegistry.getStringOrDefault(BLOCKED_SETTING, "")
                     : "";
@@ -109,6 +187,7 @@ public final class RegionFilter {
                 }
             }
             enabled = nextEnabled;
+            badgeEnabled = nextBadgeEnabled;
             blockedPatterns = Collections.unmodifiableList(patterns);
             configLoadedAt = now;
         }
@@ -234,8 +313,7 @@ public final class RegionFilter {
                             JSONObject entry = results.optJSONObject(rawKey);
                             if (entry == null) continue;
                             String location = entry.optString("l", "").trim();
-                            String source = entry.optString("d", "").trim();
-                            locations.put(key, (location + " " + source).trim().toLowerCase(Locale.ROOT));
+                            locations.put(key, location);
                         }
                     }
                 } catch (Exception ignored) {
