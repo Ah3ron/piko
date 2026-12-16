@@ -59,7 +59,7 @@ val newXRegionFilterPatch =
     patch(
         name = "NewX: Hide posts from regions",
         description =
-            "Shows the author's X-reported country next to their name and hides posts whose " +
+            "Shows the author's X-reported country code before their name and hides posts whose " +
                 "location matches a country or region list.",
     ) {
         unsupportedOnMount()

@@ -111,8 +111,8 @@ public final class RegionFilter {
     }
 
     /**
-     * Appends the cached X-Posed country to the display name, fetching it in the background when
-     * unknown.
+     * Prepends the cached X-Posed country code to the display name with a middle-dot separator,
+     * fetching the location in the background when unknown.
      *
      * shortcut: Compose does not observe this cache, so a badge shows up only when the name row
      * recomposes (scrolling or a data refresh); wire a Compose state if it must animate in place.
@@ -130,8 +130,8 @@ public final class RegionFilter {
         }
         if (location.isEmpty()) return name;
         String badge = badgeFor(location);
-        if (badge == null || badge.isEmpty() || name.endsWith(badge)) return name;
-        return name + " " + badge;
+        if (badge == null || badge.isEmpty() || name.startsWith(badge + " · ")) return name;
+        return badge + " · " + name;
     }
 
     private static String normalizeHandle(String handle) {
@@ -153,7 +153,7 @@ public final class RegionFilter {
         }
         String badge;
         if (code != null) {
-            badge = flagFor(code) + " " + code;
+            badge = code;
         } else {
             badge = trimmed.length() > MAX_RAW_BADGE_LENGTH
                     ? trimmed.substring(0, MAX_RAW_BADGE_LENGTH)
@@ -161,12 +161,6 @@ public final class RegionFilter {
         }
         BADGES.put(location, badge);
         return badge;
-    }
-
-    private static String flagFor(String code) {
-        int first = 0x1F1E6 + (code.charAt(0) - 'A');
-        int second = 0x1F1E6 + (code.charAt(1) - 'A');
-        return new String(new int[]{first, second}, 0, 2);
     }
 
     private static void refreshConfig() {
