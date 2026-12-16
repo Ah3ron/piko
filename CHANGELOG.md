@@ -1,3 +1,9 @@
+## [3.14.0](https://github.com/Ah3ron/piko/compare/v3.13.0...v3.14.0) (2026-12-16)
+
+### ✨ New Features
+
+* **newx:** show country badge next to post author names ([38c59a9](https://github.com/Ah3ron/piko/commit/38c59a9e81a1191a95709d9384dc722d967e5d0f))
+
 ## [3.13.0](https://github.com/Ah3ron/piko/compare/v3.12.0...v3.13.0) (2026-12-15)
 
 ### ✨ New Features

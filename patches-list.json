@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "patches": [
     {
       "name": "Add ability to copy media link",
@@ -4893,7 +4893,7 @@
     },
     {
       "name": "NewX: Hide posts from regions",
-      "description": "Hides NewX posts whose author's X-reported location matches a country or region list.",
+      "description": "Shows the author's X-reported country next to their name and hides posts whose location matches a country or region list.",
       "default": true,
       "category": "NewX patches",
       "compatiblePackages": [

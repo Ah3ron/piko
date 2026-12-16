@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T21:04:23",
-  "description": "## [3.13.0](https://github.com/Ah3ron/piko/compare/v3.12.0...v3.13.0) (2026-12-15)\n\n### ✨ New Features\n\n* **newx:** add region filter and upstream sync workflow ([da6b0d5](https://github.com/Ah3ron/piko/commit/da6b0d5e81dc62f231e6938e913f2b905da0cf08))",
-  "download_url": "https://github.com/Ah3ron/piko/releases/download/v3.13.0/patches-3.13.0.mpp",
-  "signature_download_url": "https://github.com/Ah3ron/piko/releases/download/v3.13.0/patches-3.13.0.mpp.asc",
-  "version": "3.13.0"
+  "created_at": "2026-12-16T08:52:05",
+  "description": "## [3.14.0](https://github.com/Ah3ron/piko/compare/v3.13.0...v3.14.0) (2026-12-16)\n\n### ✨ New Features\n\n* **newx:** show country badge next to post author names ([38c59a9](https://github.com/Ah3ron/piko/commit/38c59a9e81a1191a95709d9384dc722d967e5d0f))",
+  "download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.0/patches-3.14.0.mpp",
+  "signature_download_url": "https://github.com/Ah3ron/piko/releases/download/v3.14.0/patches-3.14.0.mpp.asc",
+  "version": "3.14.0"
 }
